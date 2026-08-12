@@ -25,27 +25,27 @@
      This is the single biggest lever between a "consumer/playground" feel and an enterprise one. */
 
   /* Background tokens — near-white neutrals with a faint warm undertone */
-  --color-kumo-base: #fcfcfb;
-  --color-kumo-elevated: #f8f8f7;
-  --color-kumo-tint: #f3f3f1;
-  --color-kumo-overlay: #fbfbfa;
-  --color-kumo-recessed: #efeeec;
-  --color-kumo-control: #ffffff;
-  --color-kumo-contrast: #14110f;
-  --color-kumo-fill: #e8e7e4;
-  --color-kumo-fill-hover: #dededb;
-  --color-kumo-interact: #cac8c3;
+  --color-kumo-base: #faf6ef;
+  --color-kumo-elevated: #f6f0e4;
+  --color-kumo-tint: #f3ead9;
+  --color-kumo-overlay: #fbf7ee;
+  --color-kumo-recessed: #f0e9da;
+  --color-kumo-control: #fffdf8;
+  --color-kumo-contrast: #2b2118;
+  --color-kumo-fill: #ece2cd;
+  --color-kumo-fill-hover: #e3d6bb;
+  --color-kumo-interact: #cdbc9d;
 
-  /* Brand — warm orange accent (intent only) */
-  --color-kumo-brand: #ff4801;
-  --color-kumo-brand-hover: #e03f00;
+  /* Brand — Desert Dusk sunset orange (intent only) */
+  --color-kumo-brand: #d95f18;
+  --color-kumo-brand-hover: #c05010;
 
   /* Border / line tokens — neutral hairlines */
-  --color-kumo-line: #1411100f;
-  --color-kumo-ring: #cac8c3;
+  --color-kumo-line: #2b211814;
+  --color-kumo-ring: #cdbc9d;
 
   /* Chat surface tokens */
-  --color-kumo-bubble-user: #f1f0ee;
+  --color-kumo-bubble-user: #f6ede0;
 
   /* Status tints — keep functional colors, warm the tints */
   --color-kumo-info: oklch(62.3% 0.214 259.815);
@@ -62,33 +62,33 @@
   --color-kumo-tip-stroke: transparent;
 
   /* Text color tokens — near-neutral greys (faint warm undertone, no brown) */
-  --text-color-kumo-default: #1c1a18;
-  --text-color-kumo-default-hover: #100f0d;
+  --text-color-kumo-default: #2b2118;
+  --text-color-kumo-default-hover: #1d1610;
   --text-color-kumo-inverse: #ffffff;
-  --text-color-kumo-strong: #100f0d;
-  --text-color-kumo-subtle: oklch(52% 0.006 60);
-  --text-color-kumo-inactive: oklch(66% 0.005 60);
-  --text-color-kumo-brand: #ff4801;
-  --text-color-kumo-link: #ff4801;
+  --text-color-kumo-strong: #1d1610;
+  --text-color-kumo-subtle: oklch(52% 0.03 65);
+  --text-color-kumo-inactive: oklch(66% 0.025 65);
+  --text-color-kumo-brand: #c05010;
+  --text-color-kumo-link: #c05010;
   --text-color-kumo-success: oklch(72.3% 0.219 149.579);
   --text-color-kumo-danger: oklch(63.7% 0.237 25.331);
   --text-color-kumo-warning: oklch(47.6% 0.114 61.907);
 
   /* ===== CUSTOM BRAND TOKENS (for direct use alongside Kumo tokens) ===== */
-  --color-accent-100: #ff4801;
-  --color-accent-200: #ff7038;
-  --color-background-100: #fcfcfb;
-  --color-background-200: #f8f8f7;
-  --color-background-300: #f3f3f1;
-  --color-foreground-100: #100f0d;
-  --color-foreground-200: #100f0d;
-  --color-foreground-300: #1c1a18;
-  --color-border-100: #e8e7e4;
-  --color-border-100-50: #e8e7e480;
-  --color-selection-bg: #ffe9e0;
-  --color-selection-text: #ff500a;
-  --color-shadow-accent-light: #ffa683;
-  --color-shadow-accent-dark: #b13200;
+  --color-accent-100: #d95f18;
+  --color-accent-200: #e97f3f;
+  --color-background-100: #fcf9f3;
+  --color-background-200: #f7f1e5;
+  --color-background-300: #f3ead9;
+  --color-foreground-100: #1d1610;
+  --color-foreground-200: #1d1610;
+  --color-foreground-300: #2b2118;
+  --color-border-100: #e8dcc4;
+  --color-border-100-50: #e8dcc480;
+  --color-selection-bg: #fbe3d0;
+  --color-selection-text: #c05010;
+  --color-shadow-accent-light: #f0b189;
+  --color-shadow-accent-dark: #8f3a08;
 
   /* Category colors */
   --color-compute-100: #0a95ff;
@@ -141,24 +141,24 @@
 }
 
 [data-mode="dark"] {
-  /* Seal-inspired dark palette: violet-tinted surfaces around hue 285, not neutral black. */
-  --color-kumo-base: oklch(0.115 0.012 285);
-  --color-kumo-elevated: oklch(0.155 0.011 285);
-  --color-kumo-tint: oklch(0.225 0.025 285);
-  --color-kumo-overlay: oklch(0.155 0.011 285);
-  --color-kumo-recessed: oklch(0.1 0.012 285);
-  --color-kumo-control: oklch(0.155 0.011 285);
+  /* Desert Dusk dark: Phoenix-at-8pm dusk violet surfaces, sunset-orange accent. */
+  --color-kumo-base: #1a1420;
+  --color-kumo-elevated: #221a2b;
+  --color-kumo-tint: #2d2338;
+  --color-kumo-overlay: #221a2b;
+  --color-kumo-recessed: #150f1b;
+  --color-kumo-control: #221a2b;
   --color-kumo-contrast: var(--color-kumo-brand);
   --color-kumo-strong: var(--color-kumo-brand-hover);
-  --color-kumo-fill: oklch(0.225 0.025 285);
-  --color-kumo-fill-hover: oklch(0.295 0.045 285);
-  --color-kumo-interact: oklch(0.34 0.022 285);
-  --color-kumo-line: oklch(0.34 0.022 285);
-  --color-kumo-ring: oklch(0.52 0.065 285);
-  --color-kumo-bubble-user: oklch(0.225 0.025 285);
+  --color-kumo-fill: #2d2338;
+  --color-kumo-fill-hover: #382c46;
+  --color-kumo-interact: #443754;
+  --color-kumo-line: #3a2d47;
+  --color-kumo-ring: #6b5585;
+  --color-kumo-bubble-user: #2d2338;
 
-  --color-kumo-brand: #b84e00;
-  --color-kumo-brand-hover: #a54200;
+  --color-kumo-brand: #b4551a;
+  --color-kumo-brand-hover: #9d4712;
 
   --color-kumo-info: oklch(62.3% 0.214 259.815);
   --color-kumo-info-tint: oklch(0.25 0.065 259.815);
@@ -170,33 +170,33 @@
   --color-kumo-success-tint: oklch(0.25 0.06 150.069);
 
   --color-kumo-tip-shadow: #00000066;
-  --color-kumo-tip-stroke: oklch(0.34 0.022 285);
+  --color-kumo-tip-stroke: #3a2d47;
 
-  --text-color-kumo-default: oklch(0.92 0.01 285);
-  --text-color-kumo-default-hover: oklch(0.97 0.006 285);
+  --text-color-kumo-default: #ece4ef;
+  --text-color-kumo-default-hover: #f5f0f7;
   --text-color-kumo-inverse: #ffffff;
-  --text-color-kumo-strong: oklch(0.92 0.01 285);
-  --text-color-kumo-subtle: oklch(0.66 0.02 285);
-  --text-color-kumo-inactive: oklch(0.58 0.025 285);
-  --text-color-kumo-brand: #ff8a5c;
-  --text-color-kumo-link: #ff8a5c;
+  --text-color-kumo-strong: #f5f0f7;
+  --text-color-kumo-subtle: #a394ad;
+  --text-color-kumo-inactive: #8d7f97;
+  --text-color-kumo-brand: #ffa06e;
+  --text-color-kumo-link: #ffa06e;
   --text-color-kumo-success: oklch(79.2% 0.209 151.711);
   --text-color-kumo-danger: oklch(70.4% 0.191 22.216);
   --text-color-kumo-warning: oklch(82.8% 0.189 84.429);
 
-  --color-accent-100: #b84e00;
-  --color-accent-200: #ff8a5c;
-  --color-background-100: oklch(0.115 0.012 285);
-  --color-background-200: oklch(0.155 0.011 285);
-  --color-background-300: oklch(0.225 0.025 285);
-  --color-foreground-100: oklch(0.92 0.01 285);
-  --color-foreground-200: oklch(0.78 0.018 285);
-  --color-foreground-300: oklch(0.66 0.02 285);
-  --color-border-100: oklch(0.34 0.022 285);
-  --color-border-100-50: oklch(0.34 0.022 285 / 0.5);
+  --color-accent-100: #b4551a;
+  --color-accent-200: #ffa06e;
+  --color-background-100: #1a1420;
+  --color-background-200: #221a2b;
+  --color-background-300: #2d2338;
+  --color-foreground-100: #ece4ef;
+  --color-foreground-200: #c9bdd1;
+  --color-foreground-300: #a394ad;
+  --color-border-100: #3a2d47;
+  --color-border-100-50: #3a2d4780;
   --color-selection-bg: color-mix(in srgb, var(--color-kumo-brand) 28%, transparent);
-  --color-selection-text: oklch(0.97 0.006 285);
-  --color-shadow-accent-light: #ff663355;
+  --color-selection-text: #f5f0f7;
+  --color-shadow-accent-light: #ff7a3d55;
   --color-shadow-accent-dark: #00000080;
 
   --color-compute-100: oklch(74% 0.16 250);
