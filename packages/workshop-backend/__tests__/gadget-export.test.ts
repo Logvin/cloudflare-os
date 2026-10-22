@@ -49,6 +49,21 @@ describe("Gadget export formats", () => {
     expect(formats[1]).not.toHaveProperty("ignored");
   });
 
+  it("keeps an optional file name and rejects an empty one", () => {
+    const format = {
+      id: "overview-pdf",
+      label: "Overview",
+      mode: "browser",
+      contentType: "application/pdf",
+      fileExtension: ".pdf",
+    };
+    expect(validateExportFormats([{...format, fileName: "Overview"}])[0])
+      .toHaveProperty("fileName", "Overview");
+    expect(validateExportFormats([format])[0]).not.toHaveProperty("fileName");
+    expect(() => validateExportFormats([{...format, fileName: ""}]))
+      .toThrow("fileName must be between 1 and 128 characters");
+  });
+
   it("rejects duplicate ids and unsupported browser content types", () => {
     const format = {
       id: "data",

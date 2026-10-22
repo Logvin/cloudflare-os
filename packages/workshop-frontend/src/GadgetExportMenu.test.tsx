@@ -138,6 +138,34 @@ describe('GadgetExportMenu', () => {
     )
   })
 
+  it('names the file after the format when it sets a file name', async () => {
+    const format: GadgetExportFormat = {
+      id: 'overview-pdf',
+      label: 'Overview',
+      mode: 'browser',
+      contentType: 'application/pdf',
+      fileExtension: '.pdf',
+      fileName: 'Overview',
+    }
+    const client = gadget({
+      getExportFormats: vi.fn<(chatId?: number) => Promise<GadgetExportFormat[]>>(
+        async () => [format],
+      ),
+    })
+
+    await act(async () => {
+      root.render(<GadgetExportMenu gadget={client} gadgetTitle="Report" />)
+    })
+    await act(async () => { button('open export menu')?.click() })
+    await act(async () => { button('Overview')?.click() })
+
+    expect(mocks.saveStreamToFile).toHaveBeenCalledWith(
+      expect.any(Function),
+      'Overview.pdf',
+      expect.anything(),
+    )
+  })
+
   it('disables the export button and updates its tooltip while exporting', async () => {
     let finishExport!: () => void
     const pendingExport = new Promise<void>(resolve => { finishExport = resolve })

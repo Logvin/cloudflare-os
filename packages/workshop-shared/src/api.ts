@@ -5492,6 +5492,9 @@ export type GadgetExportFormat = {
 
   /** File extension, including the leading dot. */
   fileExtension: string;
+
+  /** Download file name without the extension. Defaults to the Gadget's title. */
+  fileName?: string;
 };
 
 /**
