@@ -17,6 +17,7 @@ import { sanitizeBlueprintOutput } from "./blueprint-archive.js";
 import { DEFAULT_ADMIN_CONFIG, type AdminConfig, type FormatCuration } from "./storage-schema/admin-settings-storage.js";
 import { ADMIN_CONFIG_KEY, BlueprintKvEnv, readBlueprintKvRecord } from "./storage-schema/blueprints-kv.js";
 import { createWorkshopLogger } from "./observability.js";
+import { parseRemovedUsers, parseUsageTimeZone, parseUserPolicies } from "./user-admin/policy.js";
 
 const logger = createWorkshopLogger("workshop.admin.config");
 
@@ -463,6 +464,9 @@ export function normalizeAdminConfig(p: Partial<AdminConfig>): AdminConfig {
     adminAuditRetentionDays: isAdminAuditRetention(p.adminAuditRetentionDays)
       ? p.adminAuditRetentionDays
       : DEFAULT_ADMIN_CONFIG.adminAuditRetentionDays,
+    userPolicies: parseUserPolicies(p.userPolicies),
+    removedUsers: parseRemovedUsers(p.removedUsers),
+    usageTimeZone: parseUsageTimeZone(p.usageTimeZone),
   };
 }
 

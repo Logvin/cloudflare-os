@@ -95,6 +95,15 @@ declare global {
       CF_ACCESS_AUD?: string;   // audience
       CF_ACCESS_ISS?: string;   // team URL, e.g. https://<team>.cloudflareaccess.com
 
+      // The Users page (user-admin/). Secrets, each optional: without one, the page says what it
+      // can't do. USER_ADMIN_ACCESS_TOKEN edits the Access policy (Access: Apps and Policies Edit,
+      // and Revoke to end sessions); USER_ADMIN_ANALYTICS_TOKEN reads AI Gateway analytics
+      // (Account Analytics Read). USER_ADMIN_ACCOUNT_ID names their account when it isn't
+      // CF_AI_GATEWAY_ACCOUNT_ID's.
+      USER_ADMIN_ACCESS_TOKEN?: string;
+      USER_ADMIN_ANALYTICS_TOKEN?: string;
+      USER_ADMIN_ACCOUNT_ID?: string;
+
       // Comma-separated allowlist of gatekeeper vendor ids permitted to drive sign-in (e.g.
       // "google,github,cloudflare"). A listed gatekeeper must also advertise providesAuth. Empty =
       // no gatekeeper sign-in (password / CF Access only).

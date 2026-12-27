@@ -28,6 +28,8 @@ import { AccountDescription, ActionKind, ActionDescription, AgentCatalog, Avatar
 import type { BytesRef, CodeChange } from "./code-change.js";
 import type { GitOid } from "./gatekeeper.js";
 import type { UiFeatureFlags } from "./feature-flags.js";
+import type { UsageAlert, UsageRange, UsageReport, UserManagementView, UserPolicy } from "./user-admin.js";
+export * from "./user-admin.js";
 
 export const SERVICE_SALT = new Uint8Array([
   0xd9, 0x4e, 0x54, 0x1d, 0x29, 0xc1, 0x03, 0x74, 0x73, 0x7e, 0xb3, 0xe3, 0x34, 0x6d, 0x8f, 0x21
@@ -1889,7 +1891,8 @@ export const ADMIN_SETTING_METHODS = [
   "setUpdateChecksEnabled", "setUpdateCheckIntervalMinutes", "setUpdateMinimumAgeHours",
   "setUpdateNoticeSnoozeHours", "setRestrictedWebFetchHosts", "setRestrictedWebFetchApprovals",
   "setAdminWorkspaceAccess", "setAdminAuditRetentionDays", "setGatewayProviderOrder",
-  "setGatewayModelOrder",
+  "setGatewayModelOrder", "addManagedUser", "removeManagedUser", "setUserPolicy",
+  "setUsageTimeZone",
 ] as const satisfies readonly (keyof AdminApi)[];
 
 /** One of ADMIN_SETTING_METHODS. */
@@ -2553,6 +2556,43 @@ export interface AdminApi {
    * environment variable) to MAX_ADMIN_AUDIT_RETENTION_DAYS.
    */
   setAdminAuditRetentionDays(days: number): Promise<void>;
+
+  // --- Users page (see user-admin.ts) ---
+
+  /**
+   * Everyone the Users page manages: each address the Cloudflare Access policy admits, each account
+   * that has signed in, and each one an admin removed, with their policy and what AI Gateway says
+   * they spent today and this month.
+   */
+  getUserManagement(): Promise<UserManagementView>;
+
+  /**
+   * Let `email` sign in: add it to the deployment's Cloudflare Access policy and lift a removal.
+   * Throws when the address is not one, or the Access policy cannot be edited.
+   */
+  addManagedUser(email: string): Promise<void>;
+
+  /**
+   * Stop `email` signing in: remove it from the Access policy, end its Access sessions, and refuse
+   * it in the app. Keeps the user's workspaces and account, so adding them back restores them.
+   * Throws for the calling admin's own address.
+   */
+  removeManagedUser(email: string): Promise<void>;
+
+  /** Set which models `email` may use and how much they may spend. */
+  setUserPolicy(email: string, policy: UserPolicy): Promise<void>;
+
+  /** Set the IANA time zone daily and monthly limits reset in. */
+  setUsageTimeZone(timeZone: string): Promise<void>;
+
+  /** Usage over `range`, from the deployment's AI Gateway analytics. */
+  getUsageReport(range: UsageRange): Promise<UsageReport>;
+
+  /** Every usage alert kept, newest first. */
+  listUsageAlerts(): Promise<UsageAlert[]>;
+
+  /** Mark every usage alert as seen. */
+  acknowledgeUsageAlerts(): Promise<void>;
 }
 
 /** A workspace as AdminWorkspaceView.describe() presents it. */

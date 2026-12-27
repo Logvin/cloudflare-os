@@ -608,3 +608,58 @@ describe("AdminSettings admin access bounds", () => {
     });
   });
 });
+
+describe("AdminSettings keeps the Users page's settings", () => {
+  const POLICY = { allowedModels: ["anthropic/model-1"], dailyLimitUsd: 2, monthlyLimitUsd: null };
+
+  it("keeps two removals made at once, each recorded", async () => {
+    const { inDo, records } = adminSettings();
+    await inDo(admin => Promise.all([
+      admin.setUserRemoved({ ...ACTOR, method: "removeManagedUser" }, "a@example.test", true),
+      admin.setUserRemoved({ ...ACTOR, method: "removeManagedUser" }, "b@example.test", true),
+    ]));
+    const committed = await inDo(admin => admin.committedAdminConfig());
+    expect(committed.removedUsers.toSorted()).toEqual(["a@example.test", "b@example.test"]);
+    expect(records().map(r => r.method)).toEqual(["removeManagedUser", "removeManagedUser"]);
+  });
+
+  it("restores a removed user, and records nothing for a removal that changes nothing", async () => {
+    const { inDo, seed, records } = adminSettings();
+    await seed({ removedUsers: ["a@example.test"] });
+    await inDo(admin => admin.setUserRemoved(ACTOR, "a@example.test", true));
+    expect(records()).toHaveLength(0);
+    await inDo(admin => admin.setUserRemoved(ACTOR, "a@example.test", false));
+    expect((await inDo(admin => admin.committedAdminConfig())).removedUsers).toEqual([]);
+    expect(records()).toHaveLength(1);
+  });
+
+  it("sets one user's policy without touching another's, and clears it", async () => {
+    const { inDo, seed } = adminSettings();
+    await seed({ userPolicies: { "b@example.test": { ...POLICY, dailyLimitUsd: 5 } } });
+    await inDo(admin => Promise.all([
+      admin.setUserPolicyEntry(ACTOR, "a@example.test", POLICY),
+      admin.setUserPolicyEntry(ACTOR, "c@example.test", { ...POLICY, monthlyLimitUsd: 9 }),
+    ]));
+    let policies = (await inDo(admin => admin.committedAdminConfig())).userPolicies;
+    expect(Object.keys(policies).toSorted()).toEqual(["a@example.test", "b@example.test", "c@example.test"]);
+    expect(policies["b@example.test"]!.dailyLimitUsd).toBe(5);
+    await inDo(admin => admin.setUserPolicyEntry(ACTOR, "a@example.test", null));
+    policies = (await inDo(admin => admin.committedAdminConfig())).userPolicies;
+    expect(Object.keys(policies).toSorted()).toEqual(["b@example.test", "c@example.test"]);
+  });
+
+  it("keeps a usage alert once, newest first, until acknowledged", async () => {
+    const { inDo } = adminSettings();
+    const alert = { user: "a@example.test", limit: "daily" as const, level: "warning" as const,
+                    spentUsd: 1.6, limitUsd: 2, period: "2026-12-27", at: 1 };
+    await inDo(admin => admin.recordUsageAlert(alert));
+    await inDo(admin => admin.recordUsageAlert(alert));
+    await inDo(admin => admin.recordUsageAlert({ ...alert, level: "reached", spentUsd: 2.1 }));
+    let alerts = await inDo(admin => admin.listUsageAlerts());
+    expect(alerts.map(a => a.level)).toEqual(["reached", "warning"]);
+    expect(alerts.every(a => !a.acknowledged)).toBe(true);
+    await inDo(admin => admin.acknowledgeUsageAlerts());
+    alerts = await inDo(admin => admin.listUsageAlerts());
+    expect(alerts.every(a => a.acknowledged)).toBe(true);
+  });
+});

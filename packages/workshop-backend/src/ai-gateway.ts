@@ -210,6 +210,8 @@ export class GatewayModels {
   readonly providers: ReadonlySet<string>;
   /** Every model, in any mode, in listing order. */
   readonly all: readonly AdminModel[];
+  /** Each user's Users page policy (see user-admin/policy.ts), for the models a user may use. */
+  readonly userPolicies: AdminConfig["userPolicies"];
   /** The providers a model may be added under: the ones the gateway both enables and serves. */
   readonly addableProviders: AiModelProvider[] = [];
   /**
@@ -228,7 +230,8 @@ export class GatewayModels {
   constructor(readonly gateway: AiGatewayConfig,
               config: Pick<AdminConfig, "modelModes" | "addedProviders" | "providerOrder" |
                   "addedModels" | "modelOrder" | "userModelsEnabled" | "modelSettings" |
-                  "defaultReasoning">) {
+                  "defaultReasoning"> & Partial<Pick<AdminConfig, "userPolicies">>) {
+    this.userPolicies = config.userPolicies ?? {};
     this.providers = new Set([
       ...gateway.providers,
       ...config.addedProviders.filter(provider => GATEWAY_PROVIDERS.has(provider)),

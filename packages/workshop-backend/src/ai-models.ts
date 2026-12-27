@@ -38,6 +38,9 @@ import {
   type AiGatewayLogRoute,
 } from "./ai-gateway.js";
 import { completeText } from "./ai-invoke.js";
+import { readAdminConfig } from "./admin-config.js";
+import { isModelAllowed, isUserRemoved } from "./user-admin/policy.js";
+import { checkUserSpend, type UsageAlertSink } from "./user-admin/usage-guard.js";
 import { bridgePdfAttachments } from "./chat-attachment-pdf.js";
 import {
   estimateSharedHeadTokens, hasGpt56PromptCaching, splitSystemPrompt,
@@ -1200,9 +1203,11 @@ export type AiModelGatekeeperProps = {
  * a binding for any other model: one a user added, or one the admin added and removed.
  */
 async function bindingConfig(
-    env: Cloudflare.Env, props: AiModelGatekeeperProps): Promise<AiModelConfig> {
+    env: Cloudflare.Env, props: AiModelGatekeeperProps, alerts: UsageAlertSink)
+    : Promise<AiModelConfig> {
   let models = await getGatewayModels(env);
   let { autoRouterPool, ...config } = props.config;
+  if (models) await refuseByUserPolicy(env, props, config.model, alerts);
   if (models?.get(config.model)?.provider !== config.provider) {
     // Never a user's own model, so the deployment stopped offering it; without its pool it would
     // run on the gateway's default one.
@@ -1215,6 +1220,22 @@ async function bindingConfig(
   models.refuseDisabled(config.model);
   let pool = models.runConfig(config.model)?.autoRouterPool;
   return pool ? { ...config, autoRouterPool: pool } : config;
+}
+
+// The Users page's rules for whoever a binding acts for, checked on every call like the rest (in
+// AI Gateway mode, the one that page manages): they must not be removed, the model must be one
+// they may use, and they must be within their spend limits.
+async function refuseByUserPolicy(env: Cloudflare.Env, props: AiModelGatekeeperProps,
+                                  modelId: string, alerts: UsageAlertSink): Promise<void> {
+  let adminConfig = await readAdminConfig(env);
+  if (isUserRemoved(adminConfig, props.initiator.id)) {
+    throw new Error("This user's access to the deployment was removed by an admin.");
+  }
+  if (!isModelAllowed(adminConfig, props.initiator.id, modelId)) {
+    throw new Error(`An admin hasn't given this user access to the "${props.displayName}" model.`);
+  }
+  let spend = await checkUserSpend(env, adminConfig, props.initiator.id, alerts);
+  if (!spend.allowed) throw new Error(spend.reason);
 }
 
 export class LanguageModelGatekeeper
@@ -1249,7 +1270,8 @@ export class LanguageModelGatekeeper
       : Promise<LanguageModelBinding> {
     // A binding makes one-shot calls, which ask for no reasoning level. Without the level it was
     // minted with, its model is described as one with none set, whatever the admin has set since.
-    let { reasoning, ...config } = await bindingConfig(this.env, this.ctx.props);
+    let { reasoning, ...config } = await bindingConfig(this.env, this.ctx.props,
+        alert => this.ctx.exports.AdminSettings.getByName("").recordUsageAlert(alert));
     let model = getModel(this.env, config, this.ctx.props.initiator, {
       metadata: this.ctx.props.metadata,
     });
@@ -1321,7 +1343,8 @@ export class DecisionModelGatekeeper
   async startSession(approvalQueue: RpcStub<ApprovalQueue>)
       : Promise<DecisionModelBinding> {
     let { initiator, metadata } = this.ctx.props;
-    let config = await bindingConfig(this.env, this.ctx.props);
+    let config = await bindingConfig(this.env, this.ctx.props,
+        alert => this.ctx.exports.AdminSettings.getByName("").recordUsageAlert(alert));
     return new DecisionModelBindingImpl(getDecisionModel(this.env, config, initiator, metadata));
   }
 

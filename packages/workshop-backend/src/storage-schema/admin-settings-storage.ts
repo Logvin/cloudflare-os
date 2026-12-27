@@ -11,8 +11,8 @@ import { collection, createTypedStorage } from "@gadgets/typed-storage";
 import {
   DEFAULT_ADMIN_AUDIT_RETENTION_DAYS, DEFAULT_ADMIN_WORKSPACE_ACCESS, DEFAULT_BANNER_COLOR,
   DEFAULT_UPDATE_CHECK_INTERVAL_MINUTES, DEFAULT_UPDATE_MINIMUM_AGE_HOURS,
-  DEFAULT_UPDATE_NOTICE_SNOOZE_HOURS,
-  type AdminWorkspaceAccess,
+  DEFAULT_UPDATE_NOTICE_SNOOZE_HOURS, DEFAULT_USAGE_TIME_ZONE,
+  type AdminWorkspaceAccess, type UsageAlert, type UserPolicy,
   type AiModelProvider, type AmbientGatekeeperMode, type BannerConfig, type BlueprintOutput,
   type BlueprintPublicInfo, type GatewayModel, type GatewayModelMode, type GatewayModelSettings,
   type ReasoningLevel,
@@ -156,6 +156,14 @@ export type AdminConfig = {
   /** How many days admins chose to keep admin audit records. Held at or above
    * ADMIN_AUDIT_RETENTION_MIN_DAYS wherever it is enforced. */
   adminAuditRetentionDays: number;
+  /** Each user's policy as an admin set it on the Users page, by lowercased user id. A user with
+   * none has DEFAULT_USER_POLICY. */
+  userPolicies: Record<string, UserPolicy>;
+  /** The lowercased user ids an admin removed on the Users page, refused even with a valid
+   * Cloudflare Access session until an admin adds them back. */
+  removedUsers: string[];
+  /** The IANA time zone daily and monthly spend limits reset in. */
+  usageTimeZone: string;
 };
 
 /**
@@ -213,6 +221,9 @@ export const DEFAULT_ADMIN_CONFIG: AdminConfig = {
   updateNoticeSnoozeHours: DEFAULT_UPDATE_NOTICE_SNOOZE_HOURS,
   adminWorkspaceAccess: DEFAULT_ADMIN_WORKSPACE_ACCESS,
   adminAuditRetentionDays: DEFAULT_ADMIN_AUDIT_RETENTION_DAYS,
+  userPolicies: {},
+  removedUsers: [],
+  usageTimeZone: DEFAULT_USAGE_TIME_ZONE,
 };
 
 /**
@@ -259,6 +270,9 @@ export function makeAdminSettingsStorage(storage: DurableObjectStorage) {
       // The version tag the router last reported (see ROUTER_VERSION_HEADER), "" for none, or null
       // before any report. A label for admins only: any request could have carried it.
       routerVersionTag: <string | null>null,
+
+      // Users page spend alerts, newest first, at most MAX_USAGE_ALERTS (see user-admin/alerts.ts).
+      usageAlerts: <UsageAlert[]>[],
     },
   });
 }

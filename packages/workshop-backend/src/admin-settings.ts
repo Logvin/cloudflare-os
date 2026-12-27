@@ -1,4 +1,4 @@
-import { ADMIN_ACCESS_ERROR_CODES, AdminApi, AdminAuditPage, AdminAuditQuery, AdminAuditStats, AdminAuditStatsQuery, AdminFormat, AdminFormatPatch, AdminInspectOptions, AdminModel, AdminResourceVendor, AdminSettingChange, AdminSettingMethod, AdminSettingsView, AdminUserPage, AdminUserQuery, AdminUserView, AdminVia, AdminWorkspaceAccess, AdminWorkspacePage, AdminWorkspaceQuery, AdminWorkspaceView, AiModelConfig, AiModelProvider, AmbientGatekeeperMode, BannerColor, BlueprintPublicInfo, DeploymentUpdateStatus, GatewayModel, GatewayModelLevelTest, GatewayModelMode, GatewayModelSettings, GatewayModelTest, MAX_ADMIN_AUDIT_RETENTION_DAYS, MAX_ANNOUNCEMENT_LENGTH, MAX_INSTANCE_INSTRUCTIONS_LENGTH, MAX_SITE_NAME_LENGTH, MAX_UPDATE_CHECK_INTERVAL_MINUTES, MAX_UPDATE_HOURS, ReasoningLevel, SUGGESTED_MODELS, createAdminAccessError, getAdminAccessErrorCode, isAdminWorkspaceAccess, isAmbientGatekeeperMode, isBannerColor, isHexColor } from '@gadgets/workshop-shared/api';
+import { ADMIN_ACCESS_ERROR_CODES, AdminApi, AdminAuditPage, AdminAuditQuery, AdminAuditStats, AdminAuditStatsQuery, AdminFormat, AdminFormatPatch, AdminInspectOptions, AdminModel, AdminResourceVendor, AdminSettingChange, AdminSettingMethod, AdminSettingsView, AdminUserPage, AdminUserQuery, AdminUserView, AdminVia, AdminWorkspaceAccess, AdminWorkspacePage, AdminWorkspaceQuery, AdminWorkspaceView, AiModelConfig, AiModelProvider, AmbientGatekeeperMode, BannerColor, BlueprintPublicInfo, DeploymentUpdateStatus, GatewayModel, GatewayModelLevelTest, GatewayModelMode, GatewayModelSettings, GatewayModelTest, MAX_ADMIN_AUDIT_RETENTION_DAYS, MAX_ANNOUNCEMENT_LENGTH, MAX_INSTANCE_INSTRUCTIONS_LENGTH, MAX_SITE_NAME_LENGTH, MAX_UPDATE_CHECK_INTERVAL_MINUTES, MAX_UPDATE_HOURS, ReasoningLevel, SUGGESTED_MODELS, createAdminAccessError, getAdminAccessErrorCode, isAdminWorkspaceAccess, isAmbientGatekeeperMode, isBannerColor, isHexColor, type UsageAlert, type UsageRange, type UsageReport, type UserManagementView, type UserPolicy } from '@gadgets/workshop-shared/api';
 import { GatekeeperVendor, getResourceTypeId, findResourceType } from '@gadgets/workshop-shared/gatekeeper';
 import { DurableObject } from 'cloudflare:workers';
 import { RpcTarget, type RpcStub } from 'capnweb';
@@ -21,6 +21,9 @@ import type { AdminAuditDurableObject } from './admin-audit.js';
 import type { OverseerDurableObject } from './overseer.js';
 import { type AdminSettingActor, type AdminViewTerms, adminAccessPolicy, adminAuditStatsDays, adminListLimit, adminSettingChange, adminViewLifetimeMs, lowerAdminWorkspaceAccess, maxAdminWorkspaceAccess, minAdminAuditRetentionDays, validateAdminAccessReason } from './admin-access.js';
 import { isDeploymentAdmin } from './auth/config.js';
+import * as userAdmin from './user-admin/user-admin-service.js';
+import type { UserAdminContext } from './user-admin/user-admin-service.js';
+import { acknowledgedUsageAlerts, withUsageAlert, type NewUsageAlert } from './user-admin/alerts.js';
 import { bundledBlueprintsManifestVersion, installBundledBlueprints } from './bundled-blueprints.js';
 import { BUNDLED_BLUEPRINTS } from './generated/bundled-blueprints.js';
 import { type DeployServiceInstall, NO_ANSWER, type VersionAnswer, deployServiceInstall, deploymentUpdateStatus, fetchLatestRelease, updateCheckDue } from './deployment-updates.js';
@@ -381,6 +384,61 @@ export class AdminSettings extends DurableObject<Cloudflare.Env> {
   /** Record the version tag the router reported ("" for none); see ROUTER_VERSION_HEADER. */
   async recordRouterTag(tag: string): Promise<void> {
     if (this.storage.routerVersionTag.get() !== tag) this.storage.routerVersionTag.put(tag);
+  }
+
+  // --- Users page (see user-admin/) ---
+
+  /** Mark `userId` (lowercased) as removed on the Users page, or lift that, as `actor`'s change.
+   * Read and written inside the config's serialized mutation, so concurrent changes never lose
+   * one another. */
+  async setUserRemoved(actor: AdminSettingActor, userId: string, removed: boolean): Promise<void> {
+    await this.#mutateAdminConfig(actor, config => {
+      if (config.removedUsers.includes(userId) === removed) return config;
+      return { ...config, removedUsers: removed
+        ? [...config.removedUsers, userId]
+        : config.removedUsers.filter(user => user !== userId) };
+    });
+  }
+
+  /** Set `userId`'s (lowercased) Users page policy, or clear it with null, as `actor`'s change.
+   * The caller validates the policy. */
+  async setUserPolicyEntry(actor: AdminSettingActor, userId: string, policy: UserPolicy | null)
+      : Promise<void> {
+    await this.#mutateAdminConfig(actor, config => {
+      let userPolicies = Object.fromEntries(
+          Object.entries(config.userPolicies).filter(([user]) => user !== userId));
+      if (policy) userPolicies[userId] = policy;
+      return { ...config, userPolicies };
+    });
+  }
+
+  /** Keep a spend alert unless one with its id is kept already. Returns whether it was added. */
+  async recordUsageAlert(alert: NewUsageAlert): Promise<boolean> {
+    let next = withUsageAlert(this.storage.usageAlerts.get(), alert);
+    if (!next) return false;
+    this.storage.usageAlerts.put(next);
+    return true;
+  }
+
+  /** Every spend alert kept, newest first. */
+  async listUsageAlerts(): Promise<UsageAlert[]> {
+    return this.storage.usageAlerts.get();
+  }
+
+  /** Mark every spend alert as seen. */
+  async acknowledgeUsageAlerts(): Promise<void> {
+    this.storage.usageAlerts.put(acknowledgedUsageAlerts(this.storage.usageAlerts.get()));
+  }
+
+  /**
+   * Record in the audit log that `actor` admitted `email` to the deployment's Cloudflare Access
+   * policy, or took it out: a change the Access API makes, outside the admin config, so it is
+   * recorded here, before the caller makes it.
+   */
+  async recordAccessPolicyChange(actor: AdminSettingActor, email: string, admitted: boolean)
+      : Promise<void> {
+    let change = adminSettingChange("accessPolicy", email, !admitted, admitted);
+    if (change) await this.#recordSetting(actor, [change], this.#config());
   }
 
   async #updateStatus(install: DeployServiceInstall): Promise<DeploymentUpdateStatus> {
@@ -1673,4 +1731,49 @@ export class AdminApiImpl extends RpcTarget implements AdminApi {
   setAdminAuditRetentionDays(days: number): Promise<void> {
     return this.admin.setAdminAuditRetentionDays(days, this.#actor("setAdminAuditRetentionDays"));
   }
+
+  // --- Users page (see user-admin/user-admin-service.ts) ---
+
+  #userAdmin(): UserAdminContext {
+    return {
+      env: this.env,
+      admin: this.admin,
+      directories: this.directories,
+      adminUserId: this.adminUserId.toLowerCase(),
+      actor: method => this.#actor(method),
+    };
+  }
+
+  getUserManagement(): Promise<UserManagementView> {
+    return userAdmin.getUserManagement(this.#userAdmin());
+  }
+
+  addManagedUser(email: string): Promise<void> {
+    return userAdmin.addManagedUser(this.#userAdmin(), email);
+  }
+
+  removeManagedUser(email: string): Promise<void> {
+    return userAdmin.removeManagedUser(this.#userAdmin(), email);
+  }
+
+  setUserPolicy(email: string, policy: UserPolicy): Promise<void> {
+    return userAdmin.setUserPolicy(this.#userAdmin(), email, policy);
+  }
+
+  setUsageTimeZone(timeZone: string): Promise<void> {
+    return userAdmin.setUsageTimeZone(this.#userAdmin(), timeZone);
+  }
+
+  getUsageReport(range: UsageRange): Promise<UsageReport> {
+    return userAdmin.getUsageReport(this.#userAdmin(), range);
+  }
+
+  listUsageAlerts(): Promise<UsageAlert[]> {
+    return userAdmin.listUsageAlerts(this.#userAdmin());
+  }
+
+  acknowledgeUsageAlerts(): Promise<void> {
+    return userAdmin.acknowledgeUsageAlerts(this.#userAdmin());
+  }
+
 }

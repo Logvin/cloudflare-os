@@ -20,6 +20,7 @@ import { Route as ProfileRouteImport } from './routes/profile'
 import { Route as ProvidersRouteImport } from './routes/providers'
 import { Route as SignupRouteImport } from './routes/signup'
 import { Route as UnreadRouteImport } from './routes/unread'
+import { Route as UsersRouteImport } from './routes/users'
 import { Route as WorkspacesRouteImport } from './routes/workspaces'
 import { Route as BlueprintIdRouteImport } from './routes/blueprint.$id'
 import { Route as ConnectHandoffRouteImport } from './routes/connect.handoff'
@@ -82,6 +83,11 @@ const UnreadRoute = UnreadRouteImport.update({
   path: '/unread',
   getParentRoute: () => rootRouteImport,
 } as any)
+const UsersRoute = UsersRouteImport.update({
+  id: '/users',
+  path: '/users',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const WorkspacesRoute = WorkspacesRouteImport.update({
   id: '/workspaces',
   path: '/workspaces',
@@ -125,6 +131,7 @@ export interface FileRoutesByFullPath {
   '/providers': typeof ProvidersRoute
   '/signup': typeof SignupRoute
   '/unread': typeof UnreadRoute
+  '/users': typeof UsersRoute
   '/workspaces': typeof WorkspacesRoute
   '/blueprint/$id': typeof BlueprintIdRoute
   '/connect/handoff': typeof ConnectHandoffRoute
@@ -144,6 +151,7 @@ export interface FileRoutesByTo {
   '/providers': typeof ProvidersRoute
   '/signup': typeof SignupRoute
   '/unread': typeof UnreadRoute
+  '/users': typeof UsersRoute
   '/workspaces': typeof WorkspacesRoute
   '/blueprint/$id': typeof BlueprintIdRoute
   '/connect/handoff': typeof ConnectHandoffRoute
@@ -164,6 +172,7 @@ export interface FileRoutesById {
   '/providers': typeof ProvidersRoute
   '/signup': typeof SignupRoute
   '/unread': typeof UnreadRoute
+  '/users': typeof UsersRoute
   '/workspaces': typeof WorkspacesRoute
   '/blueprint/$id': typeof BlueprintIdRoute
   '/connect/handoff': typeof ConnectHandoffRoute
@@ -185,6 +194,7 @@ export interface FileRouteTypes {
     | '/providers'
     | '/signup'
     | '/unread'
+    | '/users'
     | '/workspaces'
     | '/blueprint/$id'
     | '/connect/handoff'
@@ -204,6 +214,7 @@ export interface FileRouteTypes {
     | '/providers'
     | '/signup'
     | '/unread'
+    | '/users'
     | '/workspaces'
     | '/blueprint/$id'
     | '/connect/handoff'
@@ -223,6 +234,7 @@ export interface FileRouteTypes {
     | '/providers'
     | '/signup'
     | '/unread'
+    | '/users'
     | '/workspaces'
     | '/blueprint/$id'
     | '/connect/handoff'
@@ -243,6 +255,7 @@ export interface RootRouteChildren {
   ProvidersRoute: typeof ProvidersRoute
   SignupRoute: typeof SignupRoute
   UnreadRoute: typeof UnreadRoute
+  UsersRoute: typeof UsersRoute
   WorkspacesRoute: typeof WorkspacesRoute
   BlueprintIdRoute: typeof BlueprintIdRoute
   ConnectHandoffRoute: typeof ConnectHandoffRoute
@@ -330,6 +343,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof UnreadRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/users': {
+      id: '/users'
+      path: '/users'
+      fullPath: '/users'
+      preLoaderRoute: typeof UsersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/workspaces': {
       id: '/workspaces'
       path: '/workspaces'
@@ -387,6 +407,7 @@ const rootRouteChildren: RootRouteChildren = {
   ProvidersRoute: ProvidersRoute,
   SignupRoute: SignupRoute,
   UnreadRoute: UnreadRoute,
+  UsersRoute: UsersRoute,
   WorkspacesRoute: WorkspacesRoute,
   BlueprintIdRoute: BlueprintIdRoute,
   ConnectHandoffRoute: ConnectHandoffRoute,

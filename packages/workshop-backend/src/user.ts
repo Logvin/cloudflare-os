@@ -18,6 +18,7 @@ import { chatKey, chatKeyPrefix } from "./storage-schema/overseer-storage.js";
 import { recordAnalytics } from "./analytics";
 import { createWorkshopLogger } from "./observability";
 import { getGatewayModels, type GatewayModels } from "./ai-gateway.js";
+import { isModelAllowed } from "./user-admin/policy.js";
 import { utcDayKey, nextUtcMidnightIso, DailyQuotaResult } from "./ai-gateway-billing/limits/config.js";
 import { isCloudflareLimitsEnabled } from "./ai-gateway-billing/config.js";
 import type { AdminSettings } from "./admin-settings.js";
@@ -1484,14 +1485,14 @@ export class UserDurableObject extends DurableObject<Cloudflare.Env> {
 
     // When AI Gateway mode is active, include the gateway models the deployment offers.
     if (models) {
-      result.push(...models.list(kind));
+      result.push(...models.list(kind).filter(model => this.#mayUse(models, model.id)));
     }
 
     // Also include user-configured models, where users may add their own, skipping any that a
     // gateway model shadows, whatever its mode (see #resolveModel()).
     if (models && !models.userModels) return result;
     for (let model of this.storage.aiModels.list()) {
-      if (!models?.get(model.profile.id) &&
+      if (!models?.get(model.profile.id) && (!models || this.#mayUse(models, model.profile.id)) &&
           modelKind(model.config.provider, model.config.model) === kind) {
         result.push(model.profile);
       }
@@ -1708,6 +1709,11 @@ export class UserDurableObject extends DurableObject<Cloudflare.Env> {
       result.aiModel = this.#resolveModel(modelId, models);
       if (!result.aiModel) {
         models?.refuseDisabled(modelId);
+        let gatewayModel = models?.get(modelId);
+        if (models && gatewayModel && !this.#mayUse(models, modelId)) {
+          throw new Error(`An admin hasn't given you access to the "${gatewayModel.name}" ` +
+              "model. Pick another model, or ask an admin for access.");
+        }
         // No gateway model has the ID, so a stored model with it is one the deployment keeps
         // users from running.
         let stored = this.storage.aiModels.get(modelId);
@@ -1739,14 +1745,22 @@ export class UserDurableObject extends DurableObject<Cloudflare.Env> {
     return this.#getChatContext(selectedModelId, models);
   }
 
+  // Whether the Users page lets this user chat with gateway model `id` (see user-admin/policy.ts).
+  #mayUse(models: GatewayModels, id: string): boolean {
+    return isModelAllowed(models, this.storage.profile.get().id, id);
+  }
+
   /**
    * Resolve a model ID the way chats do: a gateway model shadows a stored model with the same ID
    * whatever its mode, so a disabled one resolves to nothing rather than to the stored model. No
    * stored model resolves on a gateway deployment whose users may not add their own.
    */
   #resolveModel(id: string, models: GatewayModels | null): UserAiModelRecord | undefined {
-    if (models?.get(id)) return models.resolve(id);
-    return models && !models.userModels ? undefined : this.storage.aiModels.get(id);
+    if (models?.get(id)) return this.#mayUse(models, id) ? models.resolve(id) : undefined;
+    if (models && !models.userModels) return undefined;
+    // A model of the user's own is subject to the Users page's allowlist too: it runs through the
+    // deployment's gateway, at the deployment's cost.
+    return models && !this.#mayUse(models, id) ? undefined : this.storage.aiModels.get(id);
   }
 
   async listWorkspaces(): Promise<WorkspaceMetadataWithTimestamps[]> {

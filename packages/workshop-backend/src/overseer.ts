@@ -98,6 +98,8 @@ import { recordAnalytics } from "./analytics";
 import { reportIssue } from "@gadgets/observability/error-reporting";
 import type { ProductAnalyticsConnectionType, ProductAnalyticsGadgetInput } from "./analytics";
 import { checkUsageAndBalance } from "./ai-gateway-billing/limits/usage-checker";
+import { checkUserSpend } from "./user-admin/usage-guard";
+import { isUserRemoved } from "./user-admin/policy";
 import { normalizeAgentCatalog } from "./agent-catalog";
 import { refreshCachedBalance } from "./ai-gateway-billing/cloudflare/connection-service";
 import { SharingManager, SharingCaller, accessIncludesGadget } from "./sharing";
@@ -8521,6 +8523,27 @@ class OverseerImpl implements AgentHooks {
             byokRouting = usage.byokRouting;
             if (byokRouting) byokOwnerStub = ownerStub;
           }
+        }
+
+        // The Users page's daily and monthly spend limits for whoever started the turn (the
+        // gadget's owner for a gadget-started one), checked against AI Gateway's analytics.
+        // A user an admin removed is refused here too, since their open session outlives the
+        // removal (the /api check runs only when a session starts). Only in AI Gateway mode, the
+        // one the Users page manages.
+        let userAdminConfig = this.env.CF_AI_GATEWAY ? await readAdminConfig(this.env) : undefined;
+        let spend = !userAdminConfig ? {allowed: true as const}
+          : isUserRemoved(userAdminConfig, initiator.id)
+          ? {allowed: false as const, reason: "Your access to this deployment was removed by an admin."}
+          : await checkUserSpend(this.env, userAdminConfig, initiator.id,
+              alert => this.ctx.exports.AdminSettings.getByName("").recordUsageAlert(alert));
+        if (!spend.allowed) {
+          turn.setErrorType("usage_limit");
+          failure = {message: spend.reason, code: "usage_limit"};
+          turnLogger.debug("agent run finished", {
+            event: "agent.run.finished", outcome: "usage_limit",
+            durationMs: Date.now() - startedAt,
+          });
+          return;
         }
 
         let sessionAffinity = await computeSessionAffinity(this.ctx.id.toString(), chatId);

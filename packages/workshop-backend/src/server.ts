@@ -12,6 +12,7 @@ import { listConnectedAccounts, selectAccount } from "./ai-gateway-billing/cloud
 import { PendingLogin, LoginConnectCallbackImpl, EXPIRED_MESSAGE } from "./auth/login-flow.js";
 import { hashPresentedSecret, newSecretToken } from "./connect-handoff.js";
 import { deploymentOutputForBlueprint, listFormatOffers, readAdminConfig } from "./admin-config.js";
+import { isUserRemoved } from "./user-admin/policy.js";
 
 // Re-export the optional-feature Durable Objects + entrypoints so they can be bound in wrangler.
 export { PendingLogin, LoginConnectCallbackImpl };
@@ -1061,6 +1062,14 @@ export default {
 
         if (!payload.email) {
           return new Response("Access JWT didn't specify email address.", { status: 403 });
+        }
+
+        // An admin removed this user on the Users page: refused even while their Access session
+        // (or a cached policy decision) still admits them.
+        if (typeof payload.email === "string" &&
+            isUserRemoved(await readAdminConfig(env), payload.email)) {
+          return new Response("Your access to this deployment was removed by an admin.",
+              { status: 403 });
         }
 
         accessSession = {

@@ -39,6 +39,7 @@
     "@tailwindcss/vite": "^4.3.5",
     "@tanstack/react-router": "^1.170.46",
     "capnweb": "catalog:",
+    "echarts": "^6.1.0",
     "hash-wasm": "^4.13.0",
     "motion": "^14.11.1",
     "pdfjs-dist": "^6.5.438",
