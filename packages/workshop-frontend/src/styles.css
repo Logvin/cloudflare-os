@@ -139,6 +139,25 @@
   /* Shadows */
   --shadow-stack: 1px 6px 6px 0 #fff3 inset, 0 0 0px 0 #ffffff59 inset,
     0 4px 12px 0 #00000005, 0 0 0px 0 #00000005, 0 2px 12px 0 #00000008;
+
+  /* Kumo 2.17 tokens — warm sand neutral scale, hairlines, shadows, focus and the non-semantic
+     badges. Focus follows the brand (intent only); semantic badge hues stay Kumo's. */
+  --color-kumo-neutral-50: #fbf8f2;
+  --color-kumo-neutral-75: #f7f1e6;
+  --color-kumo-neutral-125: #efe6d4;
+  --color-kumo-neutral-750: #5a4a3a;
+  --color-kumo-neutral-925: #2b2118;
+  --color-kumo-neutral-950: #221a12;
+  --color-kumo-neutral-975: #1a140e;
+  --color-kumo-neutral-1000: #120d09;
+  --color-kumo-hairline: #ece2cd;
+  --color-kumo-focus: var(--color-kumo-brand);
+  --color-kumo-shadow-edge: #2b21181f;
+  --color-kumo-shadow-drop: #2b211814;
+  --color-kumo-badge-neutral: #8a7660;
+  --color-kumo-badge-inverted: #2b2118;
+  --color-kumo-badge-orange: var(--color-kumo-brand);
+  --text-color-kumo-placeholder: oklch(66% 0.025 65);
 }
 
 [data-mode="dark"] {
@@ -185,6 +204,24 @@
   --text-color-kumo-success: oklch(79.2% 0.209 151.711);
   --text-color-kumo-danger: oklch(70.4% 0.191 22.216);
   --text-color-kumo-warning: oklch(82.8% 0.189 84.429);
+  --text-color-kumo-placeholder: #8d7f97;
+
+  /* Kumo 2.17 tokens — dusk violet neutral scale, hairlines, shadows, focus, non-semantic badges. */
+  --color-kumo-neutral-50: #f5f0f7;
+  --color-kumo-neutral-75: #ece4ef;
+  --color-kumo-neutral-125: #d9cfe0;
+  --color-kumo-neutral-750: #4a3d58;
+  --color-kumo-neutral-925: #1a1420;
+  --color-kumo-neutral-950: #150f1b;
+  --color-kumo-neutral-975: #110c16;
+  --color-kumo-neutral-1000: #0c0810;
+  --color-kumo-hairline: #2d2338;
+  --color-kumo-focus: #ffa06e;
+  --color-kumo-shadow-edge: #ece4ef1a;
+  --color-kumo-shadow-drop: #0000004d;
+  --color-kumo-badge-neutral: #6b5a7a;
+  --color-kumo-badge-inverted: #ece4ef;
+  --color-kumo-badge-orange: var(--color-kumo-brand);
 
   --color-accent-100: #b4551a;
   --color-accent-200: #ffa06e;
