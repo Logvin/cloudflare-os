@@ -32,8 +32,8 @@ function StatusBadges({ user }: { user: ManagedUser }) {
     <span className="flex flex-wrap gap-1">
       {user.isAdmin && <Badge variant="primary">Admin</Badge>}
       {user.removed && <Badge variant="destructive">Removed</Badge>}
-      {!user.removed && user.inAccessPolicy && !user.hasAccount && <Badge variant="outline">Invited</Badge>}
-      {!user.removed && !user.inAccessPolicy && user.hasAccount && !user.isAdmin && (
+      {!user.removed && user.inAccessPolicy === true && !user.hasAccount && <Badge variant="outline">Invited</Badge>}
+      {!user.removed && user.inAccessPolicy === false && user.hasAccount && !user.isAdmin && (
         <Badge variant="secondary">Not in Access policy</Badge>
       )}
     </span>

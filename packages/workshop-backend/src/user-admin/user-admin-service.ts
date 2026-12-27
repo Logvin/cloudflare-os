@@ -113,7 +113,8 @@ export async function getUserManagement(ctx: UserAdminContext): Promise<UserMana
     let account = byEmail.get(email);
     let entry: ManagedUser = {
       email,
-      inAccessPolicy: policy?.emails.includes(email) ?? false,
+      // Unknown (null) when the policy could not be read, or there is none to read.
+      inAccessPolicy: policy ? policy.emails.includes(email) : null,
       hasAccount: account !== undefined,
       isAdmin: account?.isAdmin ?? isDeploymentAdmin(ctx.env, email),
       removed: isUserRemoved(config, email),

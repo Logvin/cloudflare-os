@@ -43,8 +43,8 @@ export type ManagedUser = {
   email: string;
   /** The display name the directory last saw, when they have signed in. */
   name?: string;
-  /** Whether the Access policy lets this address sign in. */
-  inAccessPolicy: boolean;
+  /** Whether the Access policy lets this address sign in; null when that is unknown. */
+  inAccessPolicy: boolean | null;
   /** Whether they have signed in at least once. */
   hasAccount: boolean;
   /** When they last started a session, to within an hour. */
