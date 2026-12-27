@@ -126,12 +126,6 @@ export async function getUserManagement(ctx: UserAdminContext): Promise<UserMana
     return entry;
   });
 
-  if (policy && policy.sharedWith.length > 1) {
-    warnings.push(`The Access policy "${policy.policyName}" also protects ` +
-        `${policy.sharedWith.length - 1} other application(s) (${policy.sharedWith.join(", ")}). ` +
-        "Adding or removing a user changes who can reach all of them.");
-  }
-
   return {
     users,
     models,

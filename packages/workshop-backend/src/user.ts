@@ -1,6 +1,7 @@
 import { RpcStub } from "capnweb";
 import type { ChatReadState, ChatTimelineHead, UnreadStateScope, UnreadStateSubscriber, UserUnreadState, UnreadThread, UserUnreadSummary, WorkspaceUnreadSummary } from "@gadgets/workshop-shared/api";
 import { ADMIN_ACCESS_ERROR_CODES, createAdminAccessError, type AdminUserView } from "@gadgets/workshop-shared/api";
+import { isNavSection, NEW_USER_HIDDEN_NAV_SECTIONS, withNavSectionVisible, type NavSection } from "@gadgets/workshop-shared/api";
 import { WorkspaceMetadataWithTimestamps, AiChatAuthorInfo, AiModelConfig, RedactedAiModelConfig, ModelKind, modelKind, CollaboratorRole, ConnectedAccountsSubscriber, ConnectedAccountsFilter, GatekeeperVendorFilter, BlueprintMetadata, BlueprintLibrarySummary, BlueprintSource, BlueprintUserSummary, BLUEPRINT_SCREENSHOT_R2_PREFIX, GatekeeperVendorInfo, OutputSummary, ListOutputsResult, AUTH_ERROR_CODES, createAuthError, ConnectFlowStart, validateCommitEmail, NotificationSubscriber, NotificationMute, UserNotification, type DeviceSessionHandoffStart, type WebPushSubscription } from '@gadgets/workshop-shared/api';
 import { ActionDescription, Gatekeeper, GatekeeperUser, GatekeeperUserVerifier, GatekeeperVendor, AccountDescription, VendorDescription, GatekeeperConnectCallback, ConnectHandoff, SupportedResource, ResourceConfiguratorFrame, AppUiContext, GatekeeperUiFrame, GatekeeperUserSelection, GatekeeperUserSelectionExchange, RedeemedGatekeeperUserSelection, getResourceTypeId, findResourceType } from "@gadgets/workshop-shared/gatekeeper";
 import { shouldAutoProvisionAccount, ambientGatekeeperMode } from "./provisioning-policy.js";
@@ -469,6 +470,7 @@ export class UserDurableObject extends DurableObject<Cloudflare.Env> {
       // Create on first use.
       this.storage.created.put(true);
       this.storage.createdAt.put(new Date());
+      this.storage.hiddenNavSections.put([...NEW_USER_HIDDEN_NAV_SECTIONS]);
       this.storage.profile.put({
         type: "user",
         name: email.split("@")[0],
@@ -609,6 +611,7 @@ export class UserDurableObject extends DurableObject<Cloudflare.Env> {
 
     this.storage.created.put(true);
     this.storage.createdAt.put(new Date());
+    this.storage.hiddenNavSections.put([...NEW_USER_HIDDEN_NAV_SECTIONS]);
     this.storage.profile.put({
       type: "user",
       name: displayName,
@@ -640,6 +643,7 @@ export class UserDurableObject extends DurableObject<Cloudflare.Env> {
       if (!allowCreate) return null;
       this.storage.created.put(true);
       this.storage.createdAt.put(new Date());
+      this.storage.hiddenNavSections.put([...NEW_USER_HIDDEN_NAV_SECTIONS]);
       this.storage.profile.put({
         type: "user",
         name: email.split("@")[0],
@@ -1610,6 +1614,17 @@ export class UserDurableObject extends DurableObject<Cloudflare.Env> {
 
   async completeOnboarding(): Promise<void> {
     this.storage.onboardingCompleted.put(true);
+  }
+
+  async getHiddenNavSections(): Promise<NavSection[]> {
+    return [...(this.storage.hiddenNavSections.get() ?? [])];
+  }
+
+  async setNavSectionVisible(section: NavSection, visible: boolean): Promise<NavSection[]> {
+    if (!isNavSection(section)) throw new Error(`No such menu section: ${String(section)}`);
+    let hidden = withNavSectionVisible(this.storage.hiddenNavSections.get() ?? [], section, visible);
+    this.storage.hiddenNavSections.put(hidden);
+    return hidden;
   }
 
   // ---------------------------------------------------------------------------------------------

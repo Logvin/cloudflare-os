@@ -22,6 +22,7 @@ import {
   SidebarWorkspacesLists,
 } from './SidebarWorkspaces'
 import SidebarUtilityStrip from './SidebarUtilityStrip'
+import { useNavVisibility } from '../../features/nav-visibility/NavVisibilityContext'
 import { UnreadSummary } from '../../features/notifications/UnreadSummary'
 import { inNativeApp, returnToInstalls } from '../../features/native-app/nativeApp'
 
@@ -49,6 +50,8 @@ export default function Sidebar({
   // and is connected / enabled for everyone). Disabled or not-yet-connected ones aren't returned, so
   // they simply don't appear. The set is fully dynamic — no gatekeeper is hardcoded.
   const gatekeeperApps = useGatekeeperApps()
+  // Blueprints, Outputs and Explore are the user's to hide (Profile → Visibility).
+  const { isHidden } = useNavVisibility()
 
   return (
     <aside
@@ -132,18 +135,22 @@ export default function Sidebar({
               icon={<SquaresFour size={14} weight="regular" />}
               collapsed={collapsed}
             />
-            <SidebarItem
-              to="/blueprints"
-              label="Blueprints"
-              icon={<Blueprint size={14} weight="regular" />}
-              collapsed={collapsed}
-            />
-            <SidebarItem
-              to="/outputs"
-              label="Outputs"
-              icon={<Stack size={14} weight="regular" />}
-              collapsed={collapsed}
-            />
+            {!isHidden('blueprints') && (
+              <SidebarItem
+                to="/blueprints"
+                label="Blueprints"
+                icon={<Blueprint size={14} weight="regular" />}
+                collapsed={collapsed}
+              />
+            )}
+            {!isHidden('outputs') && (
+              <SidebarItem
+                to="/outputs"
+                label="Outputs"
+                icon={<Stack size={14} weight="regular" />}
+                collapsed={collapsed}
+              />
+            )}
             {/* Gatekeeper management apps (e.g. the Context Library), listed dynamically. */}
             {gatekeeperApps.map((app) => {
               // Escape the icon URL for safe interpolation into a CSS url("…") string.
@@ -183,12 +190,14 @@ export default function Sidebar({
               />
               )
             })}
-            <SidebarItem
-              to="/explore"
-              label="Explore"
-              icon={<Compass size={14} weight="regular" />}
-              collapsed={collapsed}
-            />
+            {!isHidden('explore') && (
+              <SidebarItem
+                to="/explore"
+                label="Explore"
+                icon={<Compass size={14} weight="regular" />}
+                collapsed={collapsed}
+              />
+            )}
             <UnreadSummary collapsed={collapsed} />
           </nav>
 

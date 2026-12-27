@@ -10,6 +10,7 @@ import { AuthProvider } from '../AuthContext'
 import { HANDOFF_PATH } from '../connectHandoff'
 import { FeatureFlagsProvider } from '../FeatureFlagsContext'
 import Header from '../components/Header'
+import { NavVisibilityProvider } from '../features/nav-visibility/NavVisibilityContext'
 import AppShell from '../components/AppShell/AppShell'
 import LoginPage from '../LoginPage'
 import OnboardingWizard from '../OnboardingWizard'
@@ -194,7 +195,7 @@ function AuthenticatedShell({
   // those two top bars is showing, never by a banner that reflows the page (see ReconnectingChip).
   const fullscreen = isWorkspaceEditor
   return (
-    <>
+    <NavVisibilityProvider>
       <AccountSelectionModal />
       {fullscreen ? (
         <main className="h-full min-h-0">
@@ -205,6 +206,6 @@ function AuthenticatedShell({
           <Outlet />
         </AppShell>
       )}
-    </>
+    </NavVisibilityProvider>
   )
 }

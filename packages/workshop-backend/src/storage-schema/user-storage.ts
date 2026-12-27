@@ -11,6 +11,7 @@ import type {
 } from "@gadgets/workshop-shared/api";
 import { chatKey } from "./overseer-storage.js";
 import type { AccountDescription, GatekeeperUser } from "@gadgets/workshop-shared/gatekeeper";
+import type { NavSection } from "@gadgets/workshop-shared/api";
 import type { DeviceSessionHandoff } from "../auth/device-session-handoff.js";
 
 export type ConnectedAccountRecord = {
@@ -311,6 +312,10 @@ export function makeUserStorage(storage: DurableObjectStorage) {
       quickModel: <string | null>null,
       preferredModel: <string | null>null,
       onboardingCompleted: false,
+      // The left-sidebar sections the user hid (Profile → Visibility). null for an account made
+      // before this existed, which hides none; a new account starts with
+      // NEW_USER_HIDDEN_NAV_SECTIONS.
+      hiddenNavSections: <NavSection[] | null>null,
 
       // Central push subscriptions, keyed by the install-scoped device key the service returns, so a
       // device that registers again replaces its own subscription. Phones and browsers are kept

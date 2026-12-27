@@ -30,6 +30,8 @@ import type { GitOid } from "./gatekeeper.js";
 import type { UiFeatureFlags } from "./feature-flags.js";
 import type { UsageAlert, UsageRange, UsageReport, UserManagementView, UserPolicy } from "./user-admin.js";
 export * from "./user-admin.js";
+import type { NavSection } from "./nav-visibility.js";
+export * from "./nav-visibility.js";
 
 export const SERVICE_SALT = new Uint8Array([
   0xd9, 0x4e, 0x54, 0x1d, 0x29, 0xc1, 0x03, 0x74, 0x73, 0x7e, 0xb3, 0xe3, 0x34, 0x6d, 0x8f, 0x21
@@ -919,6 +921,12 @@ export interface AuthenticatedApi extends RpcTarget {
 
   /** Mark the onboarding wizard as completed. */
   completeOnboarding(): Promise<void>;
+
+  /** The left-sidebar sections the user has hidden from their own menu, in menu order. */
+  getHiddenNavSections(): Promise<NavSection[]>;
+
+  /** Show or hide one left-sidebar section in the user's own menu. Returns the sections now hidden. */
+  setNavSectionVisible(section: NavSection, visible: boolean): Promise<NavSection[]>;
 
   // --- Optional Cloudflare limits / top-up flow (only meaningful when enabled server-side) ---
 
